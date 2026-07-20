@@ -2255,7 +2255,15 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
 #ifdef BOARD_HAS_PSRAM
       if (pkgList[i].raw != NULL)
       {
-        pkgList[i].raw = (char *)ps_realloc(pkgList[i].raw, pkgList[i].length);
+        char *tmp = (char *)ps_realloc(pkgList[i].raw, pkgList[i].length);
+        if (tmp != NULL)
+        {
+          pkgList[i].raw = tmp;
+        }
+        else
+        {
+          log_e("pkgListUpdate: ps_realloc failed size=%d", pkgList[i].length);
+        }
       }
       else
       {
@@ -2264,7 +2272,15 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
 #else
       if (pkgList[i].raw != NULL)
       {
-        pkgList[i].raw = (char *)realloc(pkgList[i].raw, pkgList[i].length);
+        char *tmp = (char *)realloc(pkgList[i].raw, pkgList[i].length);
+        if (tmp != NULL)
+        {
+          pkgList[i].raw = tmp;
+        }
+        else
+        {
+          log_e("pkgListUpdate: realloc failed size=%d", pkgList[i].length);
+        }
       }
       else
       {
