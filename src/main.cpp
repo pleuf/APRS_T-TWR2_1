@@ -2142,8 +2142,22 @@ pkgListType getPkgList(int idx)
 int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t audioLvl)
 {
   size_t len;
+
+  if (call == NULL)
+  {
+    log_e("pkgListUpdate: NULL call");
+    return -1;
+  }
+
+  if (raw == NULL)
+  {
+    log_e("pkgListUpdate: NULL raw");
+    return -1;
+  }
+
   if (*call == 0)
     return -1;
+
   if (*raw == 0)
     return -1;
 
@@ -2241,7 +2255,15 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
 #ifdef BOARD_HAS_PSRAM
       if (pkgList[i].raw != NULL)
       {
-        pkgList[i].raw = (char *)ps_realloc(pkgList[i].raw, pkgList[i].length);
+        char *tmp = (char *)ps_realloc(pkgList[i].raw, pkgList[i].length);
+        if (tmp != NULL)
+        {
+          pkgList[i].raw = tmp;
+        }
+        else
+        {
+          log_e("pkgListUpdate: ps_realloc failed size=%d", pkgList[i].length);
+        }
       }
       else
       {
@@ -2250,7 +2272,15 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
 #else
       if (pkgList[i].raw != NULL)
       {
-        pkgList[i].raw = (char *)realloc(pkgList[i].raw, pkgList[i].length);
+        char *tmp = (char *)realloc(pkgList[i].raw, pkgList[i].length);
+        if (tmp != NULL)
+        {
+          pkgList[i].raw = tmp;
+        }
+        else
+        {
+          log_e("pkgListUpdate: realloc failed size=%d", pkgList[i].length);
+        }
       }
       else
       {
@@ -2280,8 +2310,8 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
     pkgList[i].type = type;
     if (strlen(object) > 3)
     {
-      memcpy(pkgList[i].object, object, 9);
-      pkgList[i].object[9] = 0;
+      memset(pkgList[i].object, 0, sizeof(pkgList[i].object));
+      memcpy(pkgList[i].object, object, sizeof(pkgList[i].object) - 1);
     }
     else
     {
@@ -2302,7 +2332,8 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
       pkgList[i].audio_level = 0;
     }
     // strcpy(pkgList[i].calsign, callsign);
-    memcpy(pkgList[i].calsign, callsign, strlen(callsign));
+    memset(pkgList[i].calsign, 0, sizeof(pkgList[i].calsign));
+    memcpy(pkgList[i].calsign, callsign, sizeof(pkgList[i].calsign) - 1);
     len = strlen(raw);
     pkgList[i].length = len + 1;
 #ifdef BOARD_HAS_PSRAM

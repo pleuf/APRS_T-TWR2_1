@@ -2090,6 +2090,10 @@ int ParseAPRS::parse_aprs_wave(struct pbuf_t *pb, char const *input, unsigned in
 	/* Look for wind and temperature. Remaining bytes are copied to report var. */
 	rest = (char *)input;
 	rest_len = input_len;
+	if (rest_len < 4)
+	{
+			return 0;
+	}
 	if (rest_len >= 3)
 	{
 		/* Look for data. */
@@ -2167,6 +2171,15 @@ int ParseAPRS::parse_aprs_wave(struct pbuf_t *pb, char const *input, unsigned in
 
 int ParseAPRS::parse_aprs_wx(struct pbuf_t *pb, char const *input, unsigned int const input_len)
 {
+	if (pb == NULL || input == NULL)
+        {
+                return 0;
+        }
+
+        if (input_len == 0)
+        {
+                return 0;
+        }
 	int flage = 0;
 	static char wind_dir[4], wind_speed[4], wind_gust[4], temperature[4], rain[4], rain24[4], rainMn[4], humidity[3], barometric[6], luminosity[4], uv[3];
 	bool luminosityAbove = false;
@@ -2225,6 +2238,9 @@ int ParseAPRS::parse_aprs_wx(struct pbuf_t *pb, char const *input, unsigned int 
 
 	if (tmp_str = strchr(rest, 'g'))
 	{
+		if ((tmp_str - rest + 3) >= (int)rest_len)
+			return flage;
+
 		memcpy(wind_gust, tmp_str + 1, 3);
 		wind_gust[3] = 0;
 		tmp_str = parse_remove_part(rest, rest_len, tmp_str - rest, tmp_str - rest + 4, &tmp_us);
@@ -2592,10 +2608,19 @@ uint8_t ParseAPRS::pkgType(const char *raw)
 	uint8_t type = 0;
 	char packettype = 0;
 	const char *info_start, *body;
+
+	if (raw == NULL || *raw == 0)
+			return 0;
+
 	int paclen = strlen(raw);
-	info_start = (char *)strchr(raw, ':');
+	info_start = strchr(raw, ':');
+
 	if (info_start == NULL)
-		return 0;
+			return 0;
+
+	if (*(info_start + 1) == 0)
+			return 0;
+
 	packettype = *(info_start + 1);
 	body = info_start + 2;
 
@@ -2618,13 +2643,15 @@ uint8_t ParseAPRS::pkgType(const char *raw)
 			}
 		}
 		break;
-	case ':':
-		type = PKG_MESSAGE;
-		if (body[9] == ':' &&
-			(memcmp(body + 9, ":PARM.", 6) == 0 ||
-			 memcmp(body + 9, ":UNIT.", 6) == 0 ||
-			 memcmp(body + 9, ":EQNS.", 6) == 0 ||
-			 memcmp(body + 9, ":BITS.", 6) == 0))
+case ':':
+        type = PKG_MESSAGE;
+
+        if (strlen(body) >= 10 &&
+            body[9] == ':' &&
+            (memcmp(body + 9, ":PARM.", 6) == 0 ||
+             memcmp(body + 9, ":UNIT.", 6) == 0 ||
+             memcmp(body + 9, ":EQNS.", 6) == 0 ||
+             memcmp(body + 9, ":BITS.", 6) == 0))
 		{
 			type = PKG_TELEMETRY;
 		}
