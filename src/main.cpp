@@ -4479,7 +4479,18 @@ String igate_position(double lat, double lon, double alt, String comment)
   tnc2Raw += ":";
   tnc2Raw += String(loc);
   tnc2Raw += String(config.igate_phg) + String(strAltitude);
-  tnc2Raw += comment + " " + String(config.igate_comment);
+  if (comment.length() > 0)
+  {
+    tnc2Raw += comment;
+  }
+
+  if (strlen(config.igate_comment) > 0)
+  {
+    if (comment.length() > 0)
+      tnc2Raw += " ";
+
+    tnc2Raw += String(config.igate_comment);
+  }
   return tnc2Raw;
 }
 
@@ -6972,10 +6983,10 @@ void taskAPRS(void *pvParameters)
               telemetry_base91(tlm_data, tlm_result, tlm_sz);
               rawData += String(tlm_result);
             }
-            if (strlen(config.igate_comment) > 0)
-            {
-              rawData += String(config.igate_comment);
-            }
+            // if (strlen(config.igate_comment) > 0)
+            // {
+            //   rawData += String(config.igate_comment);
+            // }
 
             log_d("IGATE_POSITION: %s", rawData.c_str());
 
