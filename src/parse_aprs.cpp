@@ -2592,10 +2592,19 @@ uint8_t ParseAPRS::pkgType(const char *raw)
 	uint8_t type = 0;
 	char packettype = 0;
 	const char *info_start, *body;
+
+	if (raw == NULL || *raw == 0)
+			return 0;
+
 	int paclen = strlen(raw);
-	info_start = (char *)strchr(raw, ':');
+	info_start = strchr(raw, ':');
+
 	if (info_start == NULL)
-		return 0;
+			return 0;
+
+	if (*(info_start + 1) == 0)
+			return 0;
+
 	packettype = *(info_start + 1);
 	body = info_start + 2;
 
@@ -2618,13 +2627,15 @@ uint8_t ParseAPRS::pkgType(const char *raw)
 			}
 		}
 		break;
-	case ':':
-		type = PKG_MESSAGE;
-		if (body[9] == ':' &&
-			(memcmp(body + 9, ":PARM.", 6) == 0 ||
-			 memcmp(body + 9, ":UNIT.", 6) == 0 ||
-			 memcmp(body + 9, ":EQNS.", 6) == 0 ||
-			 memcmp(body + 9, ":BITS.", 6) == 0))
+case ':':
+        type = PKG_MESSAGE;
+
+        if (strlen(body) >= 10 &&
+            body[9] == ':' &&
+            (memcmp(body + 9, ":PARM.", 6) == 0 ||
+             memcmp(body + 9, ":UNIT.", 6) == 0 ||
+             memcmp(body + 9, ":EQNS.", 6) == 0 ||
+             memcmp(body + 9, ":BITS.", 6) == 0))
 		{
 			type = PKG_TELEMETRY;
 		}
