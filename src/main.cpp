@@ -2142,8 +2142,22 @@ pkgListType getPkgList(int idx)
 int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t audioLvl)
 {
   size_t len;
+
+  if (call == NULL)
+  {
+    log_e("pkgListUpdate: NULL call");
+    return -1;
+  }
+
+  if (raw == NULL)
+  {
+    log_e("pkgListUpdate: NULL raw");
+    return -1;
+  }
+
   if (*call == 0)
     return -1;
+
   if (*raw == 0)
     return -1;
 
