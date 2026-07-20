@@ -2765,9 +2765,17 @@ void RF_MODULE(bool boot)
     digitalWrite(SA868_PD_PIN, HIGH); // PWR ON
     //SerialRF.begin(config.rf_baudrate,SERIAL_8N1,config.rf_rx_gpio,config.rf_tx_gpio);
     delay(1000);
+    log_d("RF type=%d (%s)", config.rf_type, RF_TYPE[config.rf_type]);
     if (config.rf_type == RF_SA8x8_OpenEdit)
     {
-      sa868.init();
+        bool ok = sa868.init();
+        log_i("sa868.init() returned %s", ok ? "true" : "false");
+
+        if (!ok)
+        {
+            log_e("SA868 initialization failed");
+            return;
+        }
     }
   }
   // else
@@ -2824,9 +2832,32 @@ void RF_MODULE(bool boot)
     }
     else if ((config.rf_type == RF_SA868_VHF) || (config.rf_type == RF_SA868_UHF) || (config.rf_type == RF_SA868_350))
     {
-      SerialRF.printf("AT+DMOCONNECT\r\n");
-      if (SA868_waitResponse(data, rsp, 1000))
-        log_d("%s", data.c_str());
+      bool sa868_connected = false;
+      for (uint8_t retry = 0; retry < 3; retry++)
+      {
+          while (SerialRF.available())
+          {
+              SerialRF.read();
+          }
+          delay(200);
+          log_d("SA868: DMOCONNECT attempt %d", retry + 1);
+          SerialRF.printf("AT+DMOCONNECT\r\n");
+          if (SA868_waitResponse(data, rsp, 1000))
+          {
+              log_d("SA868: response='%s'", data.c_str());
+              if (data.indexOf("+DMOCONNECT:0") >= 0)
+              {
+                  sa868_connected = true;
+                  break;
+              }
+          }
+          delay(500);
+      }
+
+      if (!sa868_connected)
+      {
+          log_e("SA868: DMOCONNECT failed");
+      }
       SerialRF.printf("AT+DMOCONNECT\r\n");
       if (SA868_waitResponse(data, rsp, 1000))
         log_d("%s", data.c_str());

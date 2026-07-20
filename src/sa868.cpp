@@ -4,13 +4,20 @@
 
 bool SA868_WaitResponse(HardwareSerial * SerialRF, const char * cmd, String * result)
 {
+    ESP_LOGI("SA8x8", "TX: %s", cmd);
     uint32_t startMillis = millis();
     uint32_t timeout=200;
     result->clear();
 
     //ESP_LOGD("SA8x8", "Command '%s'", cmd);
-    SerialRF->flush();
-    SerialRF->printf(cmd);
+    // Buffer flush
+    while (SerialRF->available())
+    {
+        SerialRF->read();
+    }
+
+    SerialRF->printf("%s", cmd);
+    SerialRF->flush();      // wait for command transmission end
     do 
     {
         while (SerialRF->available() > 0)
@@ -28,6 +35,31 @@ bool SA868_WaitResponse(HardwareSerial * SerialRF, const char * cmd, String * re
 
     ESP_LOGD("SA8x8", "Command '%s' error: '%s'", cmd, result);
     
+    return false;
+}
+
+bool SA868_WaitReady(HardwareSerial *SerialRF)
+{
+    ESP_LOGI("SA8x8", ">>> Enter SA868_WaitReady()");
+    String result;
+
+    ESP_LOGI("SA8x8", "Waiting for SA868...");
+
+    for (uint8_t i = 0; i < 10; i++)
+    {
+        result.clear();
+
+        if (SA868_WaitResponse(SerialRF, "AT+VERSION\r\n", &result))
+        {
+            ESP_LOGI("SA8x8", "Attempt %u : %s", i + 1, result.c_str());
+            return true;
+        }
+
+        ESP_LOGW("SA8x8", "Attempt %u : no response", i + 1);
+        delay(200);
+    }
+
+    ESP_LOGE("SA8x8", "SA868 not responding");
     return false;
 }
 
@@ -153,7 +185,11 @@ void SA868::setRxTone(uint32_t tone)
 }
 
 bool SA868::init() {
-    //_SerialRF->begin(9600, SERIAL_8N1, _RX_PIN, _TX_PIN);
+
+    //_SerialRF->begin(...);
+    ESP_LOGI("SA8x8", ">>> Enter SA868::init()");
+    if (!SA868_WaitReady(_SerialRF))
+        return false;
 
     if(SA868_WriteAT1846Sreg(_SerialRF, 0x30, 0x0001))   // Soft reset
     {
