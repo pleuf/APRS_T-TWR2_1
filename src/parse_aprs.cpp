@@ -2238,6 +2238,9 @@ int ParseAPRS::parse_aprs_wx(struct pbuf_t *pb, char const *input, unsigned int 
 
 	if (tmp_str = strchr(rest, 'g'))
 	{
+		if ((tmp_str - rest + 3) >= (int)rest_len)
+			return flage;
+
 		memcpy(wind_gust, tmp_str + 1, 3);
 		wind_gust[3] = 0;
 		tmp_str = parse_remove_part(rest, rest_len, tmp_str - rest, tmp_str - rest + 4, &tmp_us);
