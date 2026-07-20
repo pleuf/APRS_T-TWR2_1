@@ -2294,8 +2294,8 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
     pkgList[i].type = type;
     if (strlen(object) > 3)
     {
-      memcpy(pkgList[i].object, object, 9);
-      pkgList[i].object[9] = 0;
+      memset(pkgList[i].object, 0, sizeof(pkgList[i].object));
+      memcpy(pkgList[i].object, object, sizeof(pkgList[i].object) - 1);
     }
     else
     {
@@ -2316,7 +2316,8 @@ int pkgListUpdate(char *call, char *raw, uint16_t type, bool channel, uint16_t a
       pkgList[i].audio_level = 0;
     }
     // strcpy(pkgList[i].calsign, callsign);
-    memcpy(pkgList[i].calsign, callsign, strlen(callsign));
+    memset(pkgList[i].calsign, 0, sizeof(pkgList[i].calsign));
+    memcpy(pkgList[i].calsign, callsign, sizeof(pkgList[i].calsign) - 1);
     len = strlen(raw);
     pkgList[i].length = len + 1;
 #ifdef BOARD_HAS_PSRAM
