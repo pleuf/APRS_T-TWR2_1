@@ -2090,6 +2090,10 @@ int ParseAPRS::parse_aprs_wave(struct pbuf_t *pb, char const *input, unsigned in
 	/* Look for wind and temperature. Remaining bytes are copied to report var. */
 	rest = (char *)input;
 	rest_len = input_len;
+	if (rest_len < 4)
+	{
+			return 0;
+	}
 	if (rest_len >= 3)
 	{
 		/* Look for data. */
@@ -2167,6 +2171,15 @@ int ParseAPRS::parse_aprs_wave(struct pbuf_t *pb, char const *input, unsigned in
 
 int ParseAPRS::parse_aprs_wx(struct pbuf_t *pb, char const *input, unsigned int const input_len)
 {
+	if (pb == NULL || input == NULL)
+        {
+                return 0;
+        }
+
+        if (input_len == 0)
+        {
+                return 0;
+        }
 	int flage = 0;
 	static char wind_dir[4], wind_speed[4], wind_gust[4], temperature[4], rain[4], rain24[4], rainMn[4], humidity[3], barometric[6], luminosity[4], uv[3];
 	bool luminosityAbove = false;
